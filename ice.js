@@ -7,7 +7,7 @@
 // TURN provider: Metered (dashboard.metered.ca → TURN Server → Credentials).
 //
 // ▶ Paste the credential's PASSWORD between the quotes on the next line:
-const TURN_PASSWORD = 'PASTE_PASSWORD_HERE';
+const TURN_PASSWORD = '68p34s6jl3/fDhoQ';
 
 const TURN_USERNAME = '93f1de693c32c314e7039cc7';
 
