@@ -11,6 +11,11 @@ const TURN_PASSWORD = '68p34s6jl3/fDhoQ';
 
 const TURN_USERNAME = '93f1de693c32c314e7039cc7';
 
+// Cloudflare TURN (1,000 GB/month free) via our Worker – see worker/turn-worker.js.
+// When set, the app asks this URL for short-lived TURN credentials and uses them
+// instead of the Metered TURN servers below (those stay as a fallback).
+window.SPOLU_TURN_URL = '';
+
 // Note: TURN usernames/passwords in a website are always visible to its visitors.
 // That's normal for TURN; the worst case is someone using up your free quota.
 

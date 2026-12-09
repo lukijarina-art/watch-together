@@ -792,8 +792,35 @@ document.querySelectorAll('.reactions button').forEach((b) =>
 
 /* ================= pripojenie / izba ================= */
 
-function makePeer(id) {
-  return new Peer(id, { debug: 1, config: { iceServers: ICE_SERVERS } });
+/**
+ * Zoznam STUN/TURN serverov. Ak je nastavený Cloudflare Worker (SPOLU_TURN_URL v ice.js),
+ * vypýta si od neho krátkodobé TURN údaje (Cloudflare: 1 000 GB/mesiac zadarmo).
+ * Keď Worker nie je dostupný, použije sa zoznam z ice.js.
+ */
+async function loadIceServers() {
+  const url = window.SPOLU_TURN_URL;
+  if (!url) return ICE_SERVERS;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const { iceServers } = await res.json();
+    if (!Array.isArray(iceServers) || !iceServers.some((s) => s.credential)) throw new Error('no TURN servers');
+    // Cloudflare TURN + len STUN z ice.js (záložný TURN by zbytočne míňal svoju malú kvótu)
+    state.turnProvider = 'cloudflare';
+    return [...iceServers, ...ICE_SERVERS.filter((s) => !s.credential)];
+  } catch (e) {
+    console.warn('Cloudflare TURN unavailable, using ice.js servers:', e);
+    return ICE_SERVERS;
+  }
+}
+const iceServersReady = loadIceServers();
+
+async function makePeer(id) {
+  const iceServers = await iceServersReady;
+  return new Peer(id, { debug: 1, config: { iceServers } });
 }
 
 function enterRoom() {
@@ -817,12 +844,12 @@ function watchPeer(peer) {
   peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
 }
 
-function createRoom() {
+async function createRoom() {
   el.createBtn.disabled = true;
   state.isHost = true;
   state.roomCode = randomCode();
   state.key = randomB64(16); // 128 bitov
-  const peer = makePeer(PREFIX + state.roomCode);
+  const peer = await makePeer(PREFIX + state.roomCode);
   state.peer = peer;
   watchPeer(peer);
   peer.on('open', () => {
@@ -859,7 +886,7 @@ function parseInvite(text) {
   return { room, key };
 }
 
-function joinRoom(text) {
+async function joinRoom(text) {
   const inv = parseInvite(text);
   el.lobbyError.hidden = true;
   if (!inv) return showLobbyError('Invalid room link.');
@@ -867,7 +894,7 @@ function joinRoom(text) {
   state.isHost = false;
   state.roomCode = inv.room;
   state.key = inv.key;
-  const peer = makePeer();
+  const peer = await makePeer();
   state.peer = peer;
   watchPeer(peer);
   peer.on('open', () => {

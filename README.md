@@ -71,10 +71,24 @@ Vtedy treba **TURN server**, ktorý video prepošle.
 
 Nezabudni potom v termináli spustiť `git pull`, aby si mal zmenu aj na Macu.
 
+### Cloudflare TURN (odporúčané: 1 000 GB mesačne zadarmo)
+Metered má zadarmo len 500 MB, čo na streamovanie filmu nestačí. Cloudflare dáva
+1 000 GB mesačne zadarmo, ale jeho tajný kľúč nesmie byť na verejnej stránke. Preto
+krátkodobé TURN údaje vydáva malý **Cloudflare Worker** (`worker/turn-worker.js`):
+
+1. Cloudflare → **Realtime → TURN Server → Create** a poznač si **Key ID** a **API token**.
+2. Cloudflare → **Workers & Pages → Create → Worker**, vlož obsah `worker/turn-worker.js` → **Deploy**.
+3. V nastaveniach Workera (**Settings → Variables and Secrets**) pridaj
+   `TURN_KEY_ID` (Text) a `TURN_KEY_API_TOKEN` (Secret).
+4. Adresu Workera (`https://….workers.dev`) vlož do `ice.js` do `window.SPOLU_TURN_URL`.
+
+Worker odpovedá len našej stránke. Keď nebude dostupný, appka automaticky použije Metered.
+
 V hornej lište uvidíš `delay ~X ms`. Ak je tam `(via TURN)`, spojenie ide cez relay.
 
 ## Súbory
 - `index.html`: štruktúra stránky
 - `style.css`: vzhľad
 - `app.js`: celá logika (spojenie, overenie, zdieľanie, sync, chat)
-- `ice.js`: STUN/TURN servery (sem patria údaje z Metered)
+- `ice.js`: STUN/TURN servery a adresa Cloudflare Workera
+- `worker/turn-worker.js`: Cloudflare Worker, ktorý vydáva krátkodobé TURN údaje

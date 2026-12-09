@@ -4,11 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self'; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; media-src 'self' blob:; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+        content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self'; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://*.workers.dev; media-src 'self' blob:; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="no-referrer" />
   <title>Watch Together</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍿</text></svg>" />
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"
           integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR"
           crossorigin="anonymous"></script>
@@ -124,7 +124,7 @@
 
   <div id="toast" class="toast" role="status" hidden></div>
 
-  <script src="ice.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="ice.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
