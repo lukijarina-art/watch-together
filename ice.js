@@ -2,16 +2,27 @@
 //
 // STUN is enough when a direct connection is possible. When a network blocks it
 // (mobile data, some routers, many ISPs), a TURN server relays the video instead.
+// TURN is only used as a fallback – a direct connection is always preferred.
 //
-// HOW TO ADD TURN (free account at https://www.metered.ca):
-//   1. In the Metered dashboard open "TURN Server" and copy the iceServers array.
-//   2. Replace everything between the [ and ] below with it.
-//   3. Save (on GitHub: "Commit changes"). The website updates within a minute.
+// TURN provider: Metered (dashboard.metered.ca → TURN Server → Credentials).
 //
+// ▶ Paste the credential's PASSWORD between the quotes on the next line:
+const TURN_PASSWORD = 'PASTE_PASSWORD_HERE';
+
+const TURN_USERNAME = '93f1de693c32c314e7039cc7';
+
 // Note: TURN usernames/passwords in a website are always visible to its visitors.
 // That's normal for TURN; the worst case is someone using up your free quota.
 
 window.SPOLU_ICE = [
+  { urls: 'stun:stun.relay.metered.ca:80' },
   { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun.cloudflare.com:3478' },
+  ...(TURN_PASSWORD && TURN_PASSWORD !== 'PASTE_PASSWORD_HERE'
+    ? [
+        'turn:global.relay.metered.ca:80',
+        'turn:global.relay.metered.ca:80?transport=tcp',
+        'turn:global.relay.metered.ca:443',
+        'turns:global.relay.metered.ca:443?transport=tcp',
+      ].map((urls) => ({ urls, username: TURN_USERNAME, credential: TURN_PASSWORD }))
+    : []),
 ];
