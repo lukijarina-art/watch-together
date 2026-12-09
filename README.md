@@ -58,20 +58,18 @@ Potom otvor <http://localhost:8642> v dvoch kartách.
   (`0.peerjs.com`) slúži len na zoznámenie prehliadačov.
 - Knižnica PeerJS je overená hashom (SRI) a stránka má Content-Security-Policy.
 
-## Keď sa neviete spojiť
-Väčšinou funguje priame spojenie. Niektoré siete (mobilné dáta, firemné Wi-Fi) ho však
-blokujú a vtedy treba **TURN server**. Zadarmo ho ponúka napr. [Metered](https://www.metered.ca/tools/openrelay/)
-alebo Cloudflare Calls. Údaje doplň do `index.html` **pred** `app.js`:
+## Keď sa neviete spojiť (appka ostáva na „Connecting… (attempt N)“)
+Niektoré siete priame spojenie blokujú: mobilné dáta, veľa poskytovateľov
+(najmä v Brazílii), ale aj routre, ktoré izolujú zariadenia v jednej Wi-Fi.
+Vtedy treba **TURN server**, ktorý video prepošle.
 
-```html
-<script>
-  window.SPOLU_ICE = [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'turn:TVOJ_SERVER:443?transport=tcp', username: '…', credential: '…' },
-  ];
-</script>
-```
-(CSP vtedy treba rozšíriť: inline skript vlož radšej do samostatného súboru `ice.js`.)
+1. Zaregistruj sa zadarmo na [metered.ca](https://www.metered.ca).
+2. V nástenke otvor **TURN Server** a skopíruj zoznam `iceServers`.
+3. Na GitHube otvor súbor **`ice.js`**, klikni na ceruzku ✏️ (Edit) a nahraď všetko
+   medzi `[` a `]` skopírovaným zoznamom. Potom klikni **Commit changes**.
+4. Asi o minútu je web aktualizovaný. Vytvorte si novú izbu.
+
+Nezabudni potom v termináli spustiť `git pull`, aby si mal zmenu aj na Macu.
 
 V hornej lište uvidíš `delay ~X ms`. Ak je tam `(via TURN)`, spojenie ide cez relay.
 
@@ -79,3 +77,4 @@ V hornej lište uvidíš `delay ~X ms`. Ak je tam `(via TURN)`, spojenie ide cez
 - `index.html`: štruktúra stránky
 - `style.css`: vzhľad
 - `app.js`: celá logika (spojenie, overenie, zdieľanie, sync, chat)
+- `ice.js`: STUN/TURN servery (sem patria údaje z Metered)
