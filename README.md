@@ -78,11 +78,19 @@ krátkodobé TURN údaje vydáva malý **Cloudflare Worker** (`worker/turn-worke
 
 1. Cloudflare → **Realtime → TURN Server → Create** a poznač si **Key ID** a **API token**.
 2. Cloudflare → **Workers & Pages → Create → Worker**, vlož obsah `worker/turn-worker.js` → **Deploy**.
-3. V nastaveniach Workera (**Settings → Variables and Secrets**) pridaj
-   `TURN_KEY_ID` (Text) a `TURN_KEY_API_TOKEN` (Secret).
-4. Adresu Workera (`https://….workers.dev`) vlož do `ice.js` do `window.SPOLU_TURN_URL`.
+3. Vytvor účtový API token len s oprávnením **Account Analytics: Read** (bez expirácie).
+4. V nastaveniach Workera (**Settings → Variables and Secrets**) pridaj
+   `TURN_KEY_ID` a `ACCOUNT_ID` (Text), `TURN_KEY_API_TOKEN` a `ANALYTICS_API_TOKEN` (Secret).
+   Pri vkladaní tokenu daj pozor, aby na konci nebol prázdny riadok.
+5. Adresu Workera (`https://….workers.dev`) vlož do `ice.js` do `window.SPOLU_TURN_URL`.
 
-Worker odpovedá len našej stránke. Keď nebude dostupný, appka automaticky použije Metered.
+Ochrana pred útratou:
+- Worker odpovedá len našej stránke a jednej IP adrese vydá najviac 10 prístupov za hodinu.
+- Pred vydaním prístupu zistí spotrebu TURN za posledných 31 dní. Nad 900 GB (z 1 000 GB zadarmo)
+  prestane vydávať prístup. Ak spotrebu zistiť nevie, pre istotu tiež odmietne.
+- V Cloudflare je nastavené e-mailové upozornenie pri útrate 1 $.
+
+Keď Worker prístup nevydá, appka automaticky použije Metered.
 
 V hornej lište uvidíš `delay ~X ms`. Ak je tam `(via TURN)`, spojenie ide cez relay.
 
