@@ -125,9 +125,12 @@ button, input { font: inherit; color: inherit; }
 .stage:fullscreen { background: #000; }
 
 @media (max-width: 860px) {
-  .layout { grid-template-columns: 1fr; grid-template-rows: 1fr 240px; }
-  .side { border-left: none; border-top: 1px solid var(--line); }
-  .stage { min-height: 45vh; }
+  /* na mobile sa stránka normálne roluje: video, tlačidlá, chat pod sebou */
+  .room { height: auto; min-height: 100%; }
+  .layout { display: flex; flex-direction: column; }
+  .stage { flex: none; aspect-ratio: 16 / 9; min-height: 0; }
+  .side { border-left: none; border-top: 1px solid var(--line); height: 340px; }
+  .toolbar { justify-content: flex-start; }
   .pip { width: 120px; }
   .pip.mine { width: 80px; }
   .topbar { flex-wrap: wrap; gap: 10px; }

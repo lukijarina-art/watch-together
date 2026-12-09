@@ -572,7 +572,13 @@ function setupConn(conn) {
   const myRole = state.isHost ? 'H' : 'G';
   const theirRole = state.isHost ? 'G' : 'H';
 
-  const verifyTimer = setTimeout(() => { if (!ctx.verified) conn.close(); }, VERIFY_TIMEOUT);
+  const verifyTimer = setTimeout(() => {
+    if (ctx.verified) return;
+    const wasOpen = conn.open;
+    conn.close();
+    // PeerJS neposiela 'close' pre spojenie, ktoré sa nikdy neotvorilo – ošetríme to sami
+    if (!wasOpen) onConnFailed();
+  }, VERIFY_TIMEOUT);
 
   conn.on('open', () => conn.send({ type: 'hello', nonce: ctx.nonce }));
 
@@ -616,6 +622,7 @@ function onVerified(conn) {
   state.conn = conn;
   state.lastSeen = Date.now();
   state.everConnected = true;
+  failedAttempts = 0;
   clearTimeout(state.reconnectTimer);
   state.reconnectTimer = null;
 
@@ -879,9 +886,23 @@ function joinRoom(text) {
   });
 }
 
+let failedAttempts = 0;
+function onConnFailed() {
+  if (state.isHost || connected()) return;
+  failedAttempts++;
+  if (failedAttempts === 1) {
+    addSys('Can’t reach your partner directly yet – still trying…');
+  }
+  if (failedAttempts === 3) {
+    addSys('⚠️ A direct connection isn’t working. This often happens on mobile data or strict networks. ' +
+      'Try switching both devices to Wi-Fi. If it still fails, the app needs a TURN server (see README).');
+  }
+  scheduleReconnect();
+}
+
 function scheduleReconnect() {
   if (state.isHost || connected() || state.reconnectTimer || !state.peer || state.peer.destroyed) return;
-  setStatus('Trying to reconnect…');
+  setStatus(state.everConnected ? 'Trying to reconnect…' : `Connecting… (attempt ${failedAttempts + 1})`);
   state.reconnectTimer = setTimeout(() => {
     state.reconnectTimer = null;
     if (connected() || state.peer.destroyed) return;
@@ -924,8 +945,11 @@ el.volume.addEventListener('input', () => {
 });
 
 el.fsBtn.addEventListener('click', () => {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else el.stage.requestFullscreen().catch(() => {});
+  if (document.fullscreenElement) return void document.exitFullscreen();
+  if (el.stage.requestFullscreen) return void el.stage.requestFullscreen().catch(() => {});
+  // iPhone nevie celú obrazovku pre <div>, len pre samotné video
+  const v = [el.localFile, el.remoteMain].find((x) => !x.hidden);
+  v?.webkitEnterFullscreen?.();
 });
 
 // klik = pauza/play partnerovho streamu, dvojklik = celá obrazovka (bez dvojitého prepnutia)
@@ -967,5 +991,9 @@ if (typeof Peer === 'undefined') {
 if (!window.isSecureContext) {
   showLobbyError('The page must run over https:// (or localhost), otherwise the browser won’t allow sharing.');
 }
+
+// mobil: zdieľanie obrazovky a stream súboru prehliadače na telefóne nevedia odoslať
+if (!navigator.mediaDevices?.getDisplayMedia) el.shareScreenBtn.hidden = true;
+if (!HTMLMediaElement.prototype.captureStream && !HTMLMediaElement.prototype.mozCaptureStream) el.streamFileBtn.hidden = true;
 
 setControlsEnabled(false);
