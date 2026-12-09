@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self'; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; media-src 'self' blob:; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Watch Together</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍿</text></svg>" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"
+          integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR"
+          crossorigin="anonymous"></script>
+</head>
+<body>
+  <!-- ===== LOBBY ===== -->
+  <section id="lobby" class="lobby">
+    <div class="lobby-card">
+      <h1 class="logo">🍿 Watch Together</h1>
+      <p class="tagline">Watch movies together, even when you're far apart.</p>
+
+      <button id="createBtn" class="btn primary big">Create a room</button>
+
+      <div class="divider"><span>or</span></div>
+
+      <form id="joinForm" class="join-form">
+        <input id="joinCode" placeholder="Paste the invite link" aria-label="Invite link" autocomplete="off" spellcheck="false" />
+        <button class="btn" type="submit">Join</button>
+      </form>
+
+      <p id="lobbyError" class="error" role="alert" hidden></p>
+      <p class="hint">Works best in Chrome or Edge on a computer.</p>
+    </div>
+  </section>
+
+  <!-- ===== ROOM ===== -->
+  <section id="room" class="room" hidden>
+    <header class="topbar">
+      <div class="logo small">🍿 Watch Together</div>
+      <div class="room-info">
+        <span class="label">Room</span>
+        <code id="roomCodeLabel">——</code>
+        <button id="copyLinkBtn" class="btn ghost sm">Copy invite link</button>
+      </div>
+      <div class="status" role="status">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText">Connecting…</span>
+        <span id="rttText" class="rtt"></span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <div class="stage-col">
+        <div id="stage" class="stage">
+          <div id="placeholder" class="placeholder">
+            <div class="ph-icon">🎬</div>
+            <div id="placeholderText">Once your partner joins, choose what to watch.</div>
+          </div>
+
+          <!-- partner's picture (shared screen or streamed file) -->
+          <video id="remoteMain" playsinline hidden></video>
+          <!-- my local file (stream or sync mode) -->
+          <video id="localFile" playsinline controls hidden></video>
+          <!-- preview of my shared screen -->
+          <div id="sharingBadge" class="sharing-badge" hidden>
+            <video id="localScreen" playsinline muted></video>
+            <div>
+              <strong>You're sharing your screen</strong><br />
+              <span>Your partner sees what's in the preview.</span>
+            </div>
+          </div>
+
+          <button id="unmuteOverlay" class="unmute" hidden>🔊 Click to turn on sound</button>
+
+          <div class="pips">
+            <video id="remoteCam" class="pip" playsinline hidden></video>
+            <video id="localCam" class="pip mine" playsinline muted hidden></video>
+          </div>
+
+          <div id="reactionLayer" class="reaction-layer"></div>
+        </div>
+
+        <div class="toolbar">
+          <div class="group">
+            <button id="shareScreenBtn" class="btn" disabled title="Share a browser tab or your screen, with sound">🖥️ Share screen</button>
+            <label id="streamFileBtn" class="btn disabled-label" title="Play a movie from your computer – your partner watches it as a live stream">
+              🎞️ Play a file
+              <input id="streamFileInput" type="file" accept="video/*,.mkv" hidden disabled />
+            </label>
+            <label id="syncFileBtn" class="btn disabled-label" title="You both have the same file – only playback is synchronized (best quality, zero delay)">
+              🔗 Sync mode
+              <input id="syncFileInput" type="file" accept="video/*,.mkv" hidden disabled />
+            </label>
+            <button id="stopBtn" class="btn danger" hidden>⏹ Stop</button>
+          </div>
+          <div class="group">
+            <button id="callBtn" class="btn" disabled>📞 Call</button>
+            <button id="micBtn" class="btn icon" hidden title="Microphone" aria-label="Microphone">🎙️</button>
+            <button id="camBtn" class="btn icon" hidden title="Camera" aria-label="Camera">📷</button>
+            <label class="vol" title="Movie volume">🔈<input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Movie volume" /></label>
+            <button id="fsBtn" class="btn icon" title="Fullscreen" aria-label="Fullscreen">⛶</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="reactions">
+          <button data-r="❤️" aria-label="Heart">❤️</button>
+          <button data-r="😂" aria-label="Laugh">😂</button>
+          <button data-r="😮" aria-label="Wow">😮</button>
+          <button data-r="😢" aria-label="Sad">😢</button>
+          <button data-r="🔥" aria-label="Fire">🔥</button>
+          <button data-r="👏" aria-label="Applause">👏</button>
+        </div>
+        <div id="chatLog" class="chat-log" aria-live="polite"></div>
+        <form id="chatForm" class="chat-form">
+          <input id="chatInput" placeholder="Type a message…" aria-label="Message" autocomplete="off" disabled />
+          <button class="btn primary" disabled id="chatSend" aria-label="Send">➤</button>
+        </form>
+      </aside>
+    </main>
+  </section>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
